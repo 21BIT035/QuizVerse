@@ -49,6 +49,26 @@ export async function room(code) {
   if (row.state !== 'ended') live.set(code, row)
   return row
 }
+export async function deleteSession(code) {
+  check(typeof code === 'string' && /^[A-F0-9]{8}$/.test(code), 'Invalid arena code')
+  return ordered(code, async () => {
+    await guarded(async () => {
+      check(await one('SELECT code FROM quiz_sessions WHERE code=?', code), 'Arena not found', 404)
+      await run('DELETE FROM participant_answers WHERE participant IN (SELECT id FROM participants WHERE session=?)', code)
+      await run('DELETE FROM quiz_results WHERE session=?', code)
+      await run('DELETE FROM violations WHERE session=?', code)
+      await run('DELETE FROM invitations WHERE session=?', code)
+      await run('DELETE FROM participants WHERE session=?', code)
+      await run('DELETE FROM quiz_sessions WHERE code=?', code)
+    })
+    const r = live.get(code)
+    if (r) r.state = 'deleted'
+    live.delete(code)
+    io.in(['admin' + code, 'public' + code, 'players' + code]).disconnectSockets(true)
+    dirty.delete(code)
+  })
+}
+
 export async function launch(id) {
   const q = await quiz(id)
   check(q.published, 'Publish this quiz first')
@@ -503,7 +523,10 @@ export async function connect(server, auth) {
             check(r && role, 'Subscribe first', 401)
             if (role === 'admin') check(await auth(s.request), 'Login expired', 401)
           }
-          const action = () => fn(body || {}, received)
+          const action = async () => {
+            if (event !== 'watch' && r) check(await one('SELECT code FROM quiz_sessions WHERE code=?', r.code), 'Arena not found', 404)
+            return fn(body || {}, received)
+          }
           const result =
             event === 'clock' ? {} : await ordered(r?.code || String(body?.code).slice(0, 8), action)
           cb({ ok: true, ...result, now: Date.now() })
@@ -612,7 +635,7 @@ export async function connect(server, auth) {
       const r = live.get(code)
       if (r)
         schedule(r, 'broadcast', () => {
-          if (dirty.has(code)) return broadcast(r)
+          if (live.get(code) === r && dirty.has(code)) return broadcast(r)
         })
       else dirty.delete(code)
     }

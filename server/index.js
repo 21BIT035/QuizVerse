@@ -1,5 +1,5 @@
 import { hosted, closeStorage } from './storage.js'
-import { ordered } from './arena.js'
+import { ordered, deleteSession } from './arena.js'
 import { isIP } from 'node:net'
 import { openGateway, publicOrigin, tunnelStatus } from './internet.js'
 import { invitation, verifyInvite } from './db.js'
@@ -199,6 +199,10 @@ app.delete('/api/quiz/:id', async (req, res) => {
   res.json({ ok: true })
 })
 app.post('/api/launch/:id', async (req, res) => res.json(await launch(id(req))))
+app.delete('/api/session/:code', async (req, res) => {
+  await deleteSession(req.params.code)
+  res.json({ ok: true })
+})
 app.get('/api/report/:code', async (req, res) => res.json(await report(await room(req.params.code))))
 app.get('/api/invite/:code', async (req, res) => {
   const r = await room(req.params.code)

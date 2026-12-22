@@ -95,7 +95,7 @@ function sessions(list) {
           ) => `<div class="row record"><div><div class="line"><span class="tag ${s.state}">${s.state}</span><strong>${esc(s.title)}</strong></div><small>${s.code} · ${stamp(s.created)} · ${s.n} joined</small></div><div class="line">
 ${s.state === 'lobby' ? `<button data-share="${s.code}">${icon('qr-code')} Invite</button>` : ''}
 ${s.ended ? `<a class="button" href="#results/${s.code}">Results</a>` : `<a class="button" href="/monitor/${s.code}">${icon('activity')} Monitor</a>`}
-<a class="button" href="/leader/${s.code}">${icon('trophy')} ${s.ended ? 'Winners' : 'Leaderboard'}</a></div></div>`,
+<a class="button" href="/leader/${s.code}">${icon('trophy')} ${s.ended ? 'Winners' : 'Leaderboard'}</a>${route === 'sessions' ? `<button class="danger" title="Delete session" aria-label="Delete session" data-delete-session="${s.code}">${icon('trash-2')}</button>` : ''}</div></div>`,
         )
         .join('')
     : empty('No sessions here yet. Host a published quiz to open a lobby.')
@@ -198,6 +198,21 @@ function library() {
     }</section>`
 }
 function wire() {
+  for (const el of $$('[data-delete-session]'))
+    el.onclick = async () => {
+      if (!confirm('Permanently delete this quiz session and all its student data, answers and results? This cannot be undone.')) return
+      el.disabled = true
+      try {
+        await api('session/' + el.dataset.deleteSession, {}, 'DELETE')
+        await render()
+        toast('Quiz session deleted')
+      } catch (e) {
+        toast(e.message)
+      } finally {
+        el.disabled = false
+      }
+    }
+
   for (const el of $$('[data-launch]'))
     el.onclick = async () => {
       el.disabled = true
