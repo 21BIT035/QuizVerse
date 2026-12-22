@@ -1,0 +1,12 @@
+node_modules/
+data/
+.env
+*.sqlite*
+*.log
+.env.*
+!.env.example
+*.db
+*.db-*
+*.pem
+*.key
+cloudflared.exe

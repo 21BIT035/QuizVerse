@@ -1,0 +1,21 @@
+
+PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL;
+PRAGMA busy_timeout=5000;
+CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS logins(digest TEXT PRIMARY KEY,admin INTEGER REFERENCES admins(id),expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS quizzes(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,description TEXT,category TEXT,thumbnail TEXT,instructions TEXT,total INTEGER,passing INTEGER,published INTEGER,updated INTEGER);
+CREATE TABLE IF NOT EXISTS quiz_settings(quiz INTEGER PRIMARY KEY REFERENCES quizzes(id) ON DELETE CASCADE,settings TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS questions(id INTEGER PRIMARY KEY,quiz INTEGER REFERENCES quizzes(id) ON DELETE CASCADE,pos INTEGER,type TEXT,title TEXT,image TEXT,marks INTEGER,penalty INTEGER,seconds INTEGER,explanation TEXT,UNIQUE(quiz,pos));
+CREATE TABLE IF NOT EXISTS question_options(question INTEGER REFERENCES questions(id) ON DELETE CASCADE,pos INTEGER,label TEXT,correct INTEGER CHECK(correct IN(0,1)), PRIMARY KEY(question,pos));
+CREATE TABLE IF NOT EXISTS quiz_sessions(code TEXT PRIMARY KEY,quiz INTEGER REFERENCES quizzes(id) ON DELETE SET NULL,title TEXT,created INTEGER,ended INTEGER,snapshot TEXT,state TEXT,idx INTEGER,deadline INTEGER,remaining INTEGER,elapsed INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS by_quiz ON quiz_sessions(quiz,state);
+CREATE TABLE IF NOT EXISTS participants(id INTEGER PRIMARY KEY,session TEXT REFERENCES quiz_sessions(code),name TEXT,roll TEXT,department TEXT,digest TEXT UNIQUE,dq INTEGER DEFAULT 0,joined INTEGER,UNIQUE(session,roll));
+CREATE TABLE IF NOT EXISTS participant_answers(participant INTEGER REFERENCES participants(id),idx INTEGER,choice INTEGER,correct INTEGER,points INTEGER,ms INTEGER,PRIMARY KEY(participant,idx));
+CREATE TABLE IF NOT EXISTS quiz_results(participant INTEGER PRIMARY KEY REFERENCES participants(id),session TEXT REFERENCES quiz_sessions(code),score INTEGER,correct INTEGER,wrong INTEGER,unanswered INTEGER,ms INTEGER,rank INTEGER,dq INTEGER);
+CREATE INDEX IF NOT EXISTS by_rank ON quiz_results(session,rank);
+CREATE TABLE IF NOT EXISTS violations(id INTEGER PRIMARY KEY, participant INTEGER REFERENCES participants(id),session TEXT REFERENCES quiz_sessions(code),quiz INTEGER,type TEXT,at INTEGER);
+CREATE INDEX IF NOT EXISTS by_student ON violations(participant,at);
+CREATE INDEX IF NOT EXISTS by_session ON violations(session,at);
+CREATE TABLE IF NOT EXISTS invitations(session TEXT PRIMARY KEY REFERENCES quiz_sessions(code), link TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS runtime_owner (id INTEGER PRIMARY KEY, owner TEXT NOT NULL);

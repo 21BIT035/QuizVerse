@@ -1,0 +1,6 @@
+type,title,A,B,C,D,correct,marks,penalty,seconds,explanation,image
+mcq,"A rover travels 12 metres every 3 seconds. How far does it go in 15 seconds?",48 m,60 m,72 m,90 m,2,5,1,15,"There are five 3-second intervals. Five times 12 is 60.",
+boolean,"A number divisible by both 2 and 3 must be divisible by 6.",True,False,,,1,5,1,20,"The least common multiple of 2 and 3 is 6.",
+mcq,"Each term is double the previous term plus one. What follows 2, 5, 11, 23?",45,46,47,48,3,5,1,25,"Twice 23 plus 1 equals 47.",
+mcq,"A vault contains 5 blue keys and 3 red keys. How many keys must you pick without looking to guarantee a red key?",3,4,5,6,4,5,1,30,"In the worst case the first five are all blue. The next key must be red.",
+boolean,"A 25% increase followed by a 25% decrease returns a positive price to its starting value.",True,False,,,2,5,1,25,"Starting at 100 gives 125, then 93.75.",

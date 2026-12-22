@@ -1,0 +1,78 @@
+[
+  {
+    "type": "mcq",
+    "title": "A rover travels 12 metres every 3 seconds. How far does it go in 15 seconds?",
+    "options": [
+      "48 m",
+      "60 m",
+      "72 m",
+      "90 m"
+    ],
+    "correct": 1,
+    "marks": 5,
+    "penalty": 1,
+    "seconds": 15,
+    "explanation": "There are five 3-second intervals. Five times 12 is 60.",
+    "image": ""
+  },
+  {
+    "type": "boolean",
+    "title": "A number divisible by both 2 and 3 must be divisible by 6.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct": 0,
+    "marks": 5,
+    "penalty": 1,
+    "seconds": 20,
+    "explanation": "The least common multiple of 2 and 3 is 6.",
+    "image": ""
+  },
+  {
+    "type": "mcq",
+    "title": "Each term is double the previous term plus one. What follows 2, 5, 11, 23?",
+    "options": [
+      "45",
+      "46",
+      "47",
+      "48"
+    ],
+    "correct": 2,
+    "marks": 5,
+    "penalty": 1,
+    "seconds": 25,
+    "explanation": "Twice 23 plus 1 equals 47.",
+    "image": ""
+  },
+  {
+    "type": "mcq",
+    "title": "A vault contains 5 blue keys and 3 red keys. How many keys must you pick without looking to guarantee a red key?",
+    "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "correct": 3,
+    "marks": 5,
+    "penalty": 1,
+    "seconds": 30,
+    "explanation": "In the worst case the first five are all blue. The next key must be red.",
+    "image": ""
+  },
+  {
+    "type": "boolean",
+    "title": "A 25% increase followed by a 25% decrease returns a positive price to its starting value.",
+    "options": [
+      "True",
+      "False"
+    ],
+    "correct": 1,
+    "marks": 5,
+    "penalty": 1,
+    "seconds": 25,
+    "explanation": "Starting at 100 gives 125, then 93.75.",
+    "image": ""
+  }
+]
