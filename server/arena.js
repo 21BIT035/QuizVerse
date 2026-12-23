@@ -109,10 +109,12 @@ export function info(r) {
 }
 export async function join(r, b) {
   check(r.state === 'lobby' && r.q.settings.join, 'Registration is closed', 409)
-  const name = str(b.name, 64, true),
-    roll = str(b.roll, 40, true).normalize('NFKC').toUpperCase(),
-    department = str(b.department || '', 80)
-  const secret = token()
+  const name = str(b.name, 64, true)
+  // Name-only registration. NULL roll values are not unique conflicts in
+  // SQLite/PostgreSQL, so people with identical names can join independently.
+  const roll = null,
+    department = '',
+    secret = token()
   const inserted = await run(
     `INSERT INTO participants(session,name,roll,department,digest,joined)
     SELECT code,?,?,?,?,? FROM quiz_sessions WHERE code=? AND state='lobby'
@@ -128,7 +130,7 @@ export async function join(r, b) {
   )
   check(
     inserted.changes,
-    'Roll number already registered or registration closed. Reconnect with the original browser.',
+    'Registration is closed. Reconnect with the original browser if you already joined.',
     409,
   )
   dirty.add(r.code)
@@ -227,26 +229,13 @@ function playerState(r, p, answers) {
   const data = {
     ...shared(r),
     name: p.name,
-    roll: p.roll,
     dq: p.dq,
     settings: r.q.settings,
-    total: r.q.total,
-    passing: r.q.passing,
     strikes: p.strikes,
   }
-  if (p.dq) return data
-  if (r.state === 'ended') {
-    const { score, correct, wrong, unanswered, ms, rank, dq } = p
-    data.result = { score, correct, wrong, unanswered, ms, rank, dq }
-    if (data.settings.reveal)
-      data.review = r.q.questions.map((q, i) => ({
-        title: q.title,
-        correct: q.options[q.correct],
-        chosen: q.options[answers.get(i)],
-        explanation: q.explanation,
-        image: q.image,
-      }))
-  } else if (r.idx >= 0) {
+  // Final marks, rank and answer review are available only to the admin.
+  if (p.dq || r.state === 'ended') return data
+  if (r.idx >= 0) {
     const q = question(r)
     data.question = {
       title: q.title,
@@ -262,12 +251,11 @@ function playerState(r, p, answers) {
 }
 async function states(r, rows, target) {
   const choices = new Map()
-  if (r.idx >= 0 && (r.state !== 'ended' || r.q.settings.reveal)) {
+  if (r.idx >= 0 && r.state !== 'ended') {
     const list = await all(
-      'SELECT a.participant,a.idx,a.choice FROM participant_answers a JOIN participants p ON p.id=a.participant WHERE p.session=?' +
-        (r.state === 'ended' ? '' : ' AND a.idx=?'),
+      'SELECT a.participant,a.idx,a.choice FROM participant_answers a JOIN participants p ON p.id=a.participant WHERE p.session=? AND a.idx=?',
       r.code,
-      ...(r.state === 'ended' ? [] : [r.idx]),
+      r.idx,
     )
     for (const a of list) {
       if (!choices.has(a.participant)) choices.set(a.participant, new Map())
@@ -284,13 +272,15 @@ async function board(r, rows, admin) {
     total: r.q.total,
     rows: admin
       ? rows
-      : rows
+      : r.state === 'ended'
+        ? []
+        : rows
           .filter((x) => !x.dq)
           .map(({ id, rank, name, roll, score, correct, wrong, status }) => ({
             key: hash(r.code + ':' + id).slice(0, 12),
             rank,
             name,
-            roll: '••' + (roll.length > 2 ? roll.slice(-2) : ''),
+            roll: roll ? '••' + (roll.length > 2 ? roll.slice(-2) : '') : '',
             score,
             correct,
             wrong,

@@ -20,7 +20,6 @@ import {
   connection,
   fail,
   pad,
-  time,
   accuracy,
   animate,
 } from './ui.js'
@@ -67,7 +66,7 @@ ${q.thumbnail ? `<img class="thumb mb-5" alt="Quiz cover" src="${q.thumbnail}">`
 ${kicker(q.category ? esc(q.category) : 'Arena ' + code)}<h1>${esc(q.title)}</h1>
 <small>${q.count} questions &nbsp; / &nbsp; ${q.total} marks</small>
 <p class="whitespace-pre-line">${esc(q.description)}${q.description && q.instructions ? '\n\n' : ''}${esc(q.instructions)}</p>
-${q.join && q.state === 'lobby' ? `<form>${field('name', 'Student name', '', 'text', 'required maxlength="64" autocomplete="name"')}${field('roll', 'Roll number', '', 'text', 'required maxlength="40"')}${field('department', 'Department / class (optional)', '', 'text', 'maxlength="80"')}<button class="primary">Join quiz ${icon('arrow-right')}</button></form>${connection()}` : '<p>Registration is closed.</p><a class="button" href="/">Return home</a>'}</section></div>`
+${q.join && q.state === 'lobby' ? `<form>${field('name', 'Your name', '', 'text', 'required maxlength="64" autocomplete="name" placeholder="Enter your name"')}<button class="primary">Join quiz ${icon('arrow-right')}</button></form>${connection()}` : '<p>Registration is closed.</p><a class="button" href="/">Return home</a>'}</section></div>`
   paint()
   if ($('form'))
     $('form').onsubmit = async (e) => {
@@ -273,6 +272,10 @@ ${s.public ? `<a class="button mt-4" target="_blank" href="/board/${link || code
         )
         display.on('board', (data) => {
           if ($('#liveRanks')) {
+            if (data.state === 'ended') {
+              dialog.close()
+              return
+            }
             $('#liveRanks').innerHTML = table(data.rows)
             labelTables(dialog)
           }
@@ -314,34 +317,21 @@ function locked(r) {
     'Answer saved · Waiting for the next round'
 }
 function result(s) {
+  if ($('#quizComplete')) return
   scene('result')
-  const p = s.result
-  main.innerHTML = `<div class="landing"><section class="glass enter">${kicker('Match complete')}<h1>Rank #${p.rank}</h1><p>${esc(s.name)} · ${esc(s.roll)}</p><div class="tally"><b id="total">0</b> / ${s.total} <span class="tag">${p.score >= s.passing ? 'Passed' : 'Below pass mark'}</span></div>
-<div class="mini">${[
-    ['Questions', s.count],
-    ['Correct', p.correct],
-    ['Wrong', p.wrong],
-    ['Unanswered', p.unanswered],
-    ['Accuracy', accuracy(p)],
-    ['Time', time(p.ms)],
-  ]
-    .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
-    .join('')}</div>
-<div class="line">${s.review ? btn('list-checks', 'Review', 'review') : ''}${s.public ? `<a class="button primary" href="/board/${link || code}">Winners</a>` : ''}<a href="/" class="button">Exit</a></div></section></div>`
+  const participant = isStudent()
+  main.innerHTML = `<div class="landing"><section class="glass enter" id="quizComplete">
+${kicker('Quiz completed')}
+<div role="status" aria-live="polite">
+<h1>${participant ? 'Thank you!' : 'Quiz complete!'}</h1>
+<p>${participant ? '<strong>' + esc(s.name) + '</strong>, your responses have been submitted successfully.' : 'The quiz has ended.'}</p>
+<h2 class="cyan">Results will be announced soon!</h2>
+${participant ? '<p>Thank you for participating in QuizVerse.</p>' : ''}
+</div>
+<div class="line mt-5"><a href="/" class="button primary">${icon('home')} Return home</a></div>
+</section></div>`
   paint()
-  counter($('#total'), p.score)
-  fx('victory')
-  if (s.review)
-    $('#review').onclick = () =>
-      modal(
-        'Answer review',
-        s.review
-          .map(
-            (q, i) =>
-              `<div class="record"><strong>${i + 1}. ${esc(q.title)}</strong>${q.image ? `<img class="thumb" src="${q.image}">` : ''}<p>Your answer · ${esc(q.chosen ?? 'Skipped')}<br><span class="cyan">Correct · ${esc(q.correct)}</span></p>${esc(q.explanation)}</div>`,
-          )
-          .join(''),
-      )
+  if (participant) fx('victory')
 }
 const table = (rows, monitor = false) =>
   `<div class="tableWrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Roll</th><th>Score</th><th>Correct</th><th>Accuracy</th><th>Status</th>${monitor ? '<th>Alerts</th><th>Action</th>' : ''}</tr></thead><tbody>${rows.map((p) => `<tr data-key="${esc(p.id ?? p.key)}" class="${p.rank === 1 ? 'winner' : ''}"><td>${p.rank ? '#' + p.rank : '—'}</td><td>${esc(p.name)}</td><td>${esc(p.roll)}</td><td class="points">${p.score}</td><td>${p.correct}</td><td>${accuracy(p)}</td><td>${monitor && !p.online && !p.dq && p.status !== 'Completed' ? 'Offline' : p.status}</td>${monitor ? `<td>${p.strikes}</td><td>${p.dq || state.state === 'ended' ? '—' : `<button class="danger" data-dq="${p.id}">Disqualify</button>`}</td>` : ''}</tr>`).join('')}</tbody></table>${rows.length ? '' : '<p>Waiting for players…</p>'}</div>`
@@ -396,6 +386,7 @@ function monitor(s) {
 }
 function board(s) {
   if (s.state === 'ended') {
+    if (role === 'public') return result(s)
     if (!$('#fullRanks')) winners(s)
     return
   }
